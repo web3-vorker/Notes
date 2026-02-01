@@ -1,151 +1,3 @@
-struct Note {
-  let id: Int
-  var title: String
-  var text: String
-}
-
-enum Messages {
-  static let invalidChoice = "❌ Неверный выбор. Введите число от 1 до"
-  static let invalidInput = "❌ Ошибка: введите корректное значение"
-  static let emptyTitle = "Без названия"
-}
-
-struct NotesManager {
-
-  private var notes: [Note] = []
-  private var nextID = 1
-
-  func showAllNotes() {
-    if notes.isEmpty {
-      print("Список задач пуст")
-      return
-    }
-
-    print("📋 Все заметки (\(notes.count)):\n")
-    for (index, note) in notes.enumerated() {
-      print("""
-      \(index + 1). Название: \(note.title)
-        Содеражание: \(note.text)
-      """)
-    }
-  }
-
-  mutating func addNote(_ title: String?, _ text: String) -> String {
-    let normalTitle = title ?? "Без названия"
-    let note = Note(id: nextID, title: normalTitle, text: text)
-    let currentID = nextID
-    notes.append(note)
-    nextID += 1
-    return """
-    📝 Добавлена заметка #\(currentID)
-    Название: \(normalTitle)
-    Содержание: \(text)
-    """
-  }
-  
-  mutating func deleteNote(_ index: Int) -> String {
-    guard index >= 0 && index < notes.count else { 
-      return "Задача не найдена" 
-    }
-
-    let note = notes[index]
-    notes.remove(at: index)
-    return """
-    Удалена заметка:
-    Название: \(note.title)
-    Содержание: \(note.text)
-    """
-  }
-
-  mutating func editNoteTitle(_ index: Int, _ newTitle: String) -> String {
-    guard index >= 0 && index < notes.count else { 
-      return "Задача не найдена" 
-    }
-
-    notes[index].title = newTitle
-    return """
-    Название заметки номер \(index + 1) изменено ✅
-    Новое название: \(newTitle)
-    """
-  }
-
-  mutating func editNoteText(_ index: Int, _ newText: String) -> String {
-    guard index >= 0 && index < notes.count else { 
-      return "Задача не найдена" 
-    }
-
-    notes[index].text = newText
-    return """
-    Содержание заметки номер \(index + 1) изменено ✅
-    Новое содержание: \(newText)
-    """
-  }
-
-  func findNoteByIndex(_ index: Int) -> String {
-    guard index >= 0 && index < notes.count else { 
-      return "Задача не найдена" 
-    }
-
-    let note = notes[index]
-    return """
-    Заметка \(index + 1)
-    Название: \(note.title)
-    Содержание: \(note.text)
-    """ 
-  }
-
-  func findNoteByWord(_ word: String) -> String {
-      guard !word.isEmpty else { return "Введите слово для поиска" }
-
-      var result = "🔍 Результаты поиска \"\(word)\":\n"
-      var foundCount = 0
-      
-      // Своя простая функция поиска
-      func containsWord(_ text: String, _ word: String) -> Bool {
-          let lowerText = text.lowercased()
-          let lowerWord = word.lowercased()
-          
-          // Простой поиск подстроки
-          if lowerText.count < lowerWord.count { return false }
-          
-          for i in 0...(lowerText.count - lowerWord.count) {
-              let start = lowerText.index(lowerText.startIndex, offsetBy: i)
-              let end = lowerText.index(start, offsetBy: lowerWord.count)
-              let substring = lowerText[start..<end]
-              
-              if substring == lowerWord {
-                  return true
-              }
-          }
-          return false
-      }
-
-      for (index, note) in notes.enumerated() {
-          let titleContains = containsWord(note.title, word)
-          let textContains = containsWord(note.text, word)
-          
-          if titleContains || textContains {
-              foundCount += 1
-              result += """
-              
-              \(foundCount). Заметка #\(index + 1) [ID: \(note.id)]
-              📌 Название: \(note.title)
-              📝 Содержание: \(note.text)
-              ---
-              """
-          }
-      }
-      
-      if foundCount == 0 {
-          return "😞 По запросу \"\(word)\" ничего не найдено"
-      }
-    
-      return result + "\n✅ Найдено заметок: \(foundCount)"
-  }
-
-}
-
-
 // Очистка консоли
 func clearScreen() {
     print("\u{001B}[2J\u{001B}[H]")
@@ -183,15 +35,7 @@ func promptForContinue() -> Bool {
 }
 
 
-var manager = NotesManager()
-
-var exit = false
-while !exit {
-
-  // Очищаем меню
-  clearScreen()
-
-    // 📋 Отображение главного меню
+func showMenu() {
     print("""
     ┌─────────────────────────────────────────────┐
     │            📓 NOTES MANAGER 📓              │
@@ -208,6 +52,44 @@ while !exit {
     │  🚪 6. Выйти                                │
     └─────────────────────────────────────────────┘
     """)
+}
+
+
+func allNotes() {
+    let notes = manager.allNotes()
+    if notes.isEmpty {
+        print("\n⚠️ Список заметок пуст.\n")
+
+        // ⏭️ Выбор дальнейшего действия 
+        if promptForContinue() { exit = true }
+    }
+            
+    for note in notes {
+        print("""
+        \n
+        ─────────────────────────────
+        🆔 Номер: \(note.id)
+        📝 Название: \(note.title)
+        📄 Текст: \(note.text)
+        \n
+        """)
+    }
+    
+    // ⏭️ Выбор дальнейшего действия 
+    if promptForContinue() { exit = true }
+}
+
+
+var manager = NotesManager()
+
+var exit = false
+while !exit {
+
+  // Очищаем меню
+  clearScreen()
+
+    // 📋 Отображение главного меню
+    showMenu()
 
     // 📥 Получение выбора пользователя
     guard let input = readLine(), let choise = Int(input) else {
@@ -234,18 +116,24 @@ while !exit {
             }
 
             // Добавление заметки и вывод результата
-            let result = manager.addNote(title, text)
-            print(result)
+            manager.addNote(title, text)
+            print("""
+            \n
+            ✅ Заметка успешно создана!
+            ─────────────────────────────
+            ️Название: \(title)
+            Текст: \(text)
+            \n
+            """)
 
             // ⏭️ Выбор дальнейшего действия 
             if promptForContinue() { exit = true }
         
+
         // 📋 Показать список заметок
         case 2: 
-            manager.showAllNotes()
+            allNotes()
 
-            // ⏭️ Выбор дальнейшего действия 
-            if promptForContinue() { exit = true }
 
         // 🔍 Поиск заметки
         case 3: 
@@ -272,8 +160,20 @@ while !exit {
                             continue
                         }
 
-                        let result = manager.findNoteByIndex(index - 1)
-                        print(result)
+                        if let result = manager.findNoteByIndex(index - 1) {
+                            print("""
+                            \n
+                            📄 Найдена заметка:
+                            ─────────────────────────────
+                            🆔 Номер: \(result.id)
+                            📝 Название: \(result.title)
+                            📄 Текст: \(result.text)
+                            \n
+                            """)
+                        } else {
+                            print("Заметка не найдена")
+                        }
+                        
                         searchCompleted = true
 
                     // 🔤 Поиск по слову
@@ -285,7 +185,23 @@ while !exit {
                         }
 
                         let result = manager.findNoteByWord(word)
-                        print(result)
+                        
+                        if result.isEmpty {
+                            print("Заметки не найдены")
+                        } else {
+                            print("\n📄 Найдены заметки:")
+                            for note in result {
+                                print("""
+                                \n
+                                ─────────────────────────────
+                                🆔 Номер: \(note.id)
+                                📝 Название: \(note.title)
+                                📄 Текст: \(note.text)
+                                \n
+                                """)
+                            }
+                        }
+
                         searchCompleted = true
 
                     default: 
@@ -297,9 +213,10 @@ while !exit {
             // ⏭️ Выбор дальнейшего действия 
             if promptForContinue() { exit = true }
 
+
         // ✏️ Изменение заметки
         case 4: 
-            manager.showAllNotes()
+            allNotes()
 
             var searchCompleted = false
             while !searchCompleted {
@@ -330,8 +247,19 @@ while !exit {
                             continue
                         }
 
-                        let result = manager.editNoteTitle(index - 1, newTitle)
-                        print(result)
+                        if manager.editNoteTitle(index - 1, newTitle) {
+                            print("""
+                            \n
+                            ✅ Название заметки успешно изменено!
+                            ─────────────────────────────
+                            Новое название: \(newTitle)
+                            \n
+                            """)
+                        } else {
+                            print("Неверный номер заметки")
+                            continue
+                        }
+
                         searchCompleted = true
 
                     // 📝 Изменение содержания
@@ -342,8 +270,18 @@ while !exit {
                             continue
                         }
 
-                        let result = manager.editNoteText(index - 1, newText)
-                        print(result)
+                        if manager.editNoteText(index - 1, newText) {
+                            print("""
+                            \n
+                            ✅ Текст заметки успешно изменен!
+                            ─────────────────────────────
+                            Новый текст: \(newText)
+                            \n
+                            """)
+                        } else {
+                            print("Неверный номер заметки")
+                        }
+
                         searchCompleted = true
 
                     default:
@@ -355,9 +293,10 @@ while !exit {
             // ⏭️ Выбор дальнейшего действия 
             if promptForContinue() { exit = true }
 
+
         // ❌ Удаление заметки
         case 5: 
-            manager.showAllNotes()
+            allNotes()
 
             print("Выберите номер заметки для удаления: ")
             guard let input = readLine(), let index = Int(input) else {
@@ -365,11 +304,15 @@ while !exit {
                 continue
             }
 
-            let result = manager.deleteNote(index - 1)
-            print(result)
+            if manager.deleteNote(index - 1) {
+                print("\n✅ Заметка успешно удалена!\n")
+            } else {
+                print("\n❌ Неверный номер заметки\n")
+            }
 
             // ⏭️ Выбор дальнейшего действия 
             if promptForContinue() { exit = true }
+
 
         // 🚪 Выход из программы
         case 6:
