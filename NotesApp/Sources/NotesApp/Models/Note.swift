@@ -1,4 +1,6 @@
-struct Note {
+import Foundation
+
+struct Note: Codable {
   let id: Int
   var title: String
   var text: String
